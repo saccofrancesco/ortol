@@ -1,0 +1,4 @@
+@backend = http://localhost:5116
+
+GET {{backend}}/api/hello
+Accept: text/plain
