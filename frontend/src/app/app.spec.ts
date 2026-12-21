@@ -1,24 +1,34 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 
 describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  beforeEach(() => {
+    TestBed.configureTestingModule({
       imports: [App],
-    })
-      .compileComponents();
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
   });
 
-  it('should create the app', () => {
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('displays the message returned by the backend', () => {
     const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Loading');
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/hello');
+    expect(request.request.method).toBe('GET');
+    request.flush('Hello World');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('h1').textContent).toBe('Hello World');
   });
 
-  it('should render title', async () => {
+  it('explains how to recover when the backend is unavailable', () => {
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, frontend');
+    TestBed.inject(HttpTestingController).expectOne('/api/hello')
+      .error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Start it and refresh this page.');
   });
 });
